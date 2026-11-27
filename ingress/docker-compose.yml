@@ -1,0 +1,17 @@
+services:
+  homelab_tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: homelab_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --protocol http2 run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - homelab_ingress
+      - openrvm-cloud_openrvm_internal
+
+networks:
+  homelab_ingress:
+    external: true
+  openrvm-cloud_openrvm_internal:
+    external: true
