@@ -1,0 +1,11 @@
+[Unit]
+Description=Turn off laptop LCD backlight on headless homelab-svr
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo 0 > /sys/class/backlight/intel_backlight/brightness'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
