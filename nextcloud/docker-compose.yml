@@ -33,7 +33,7 @@ services:
     ports:
       - "127.0.0.1:8089:80/tcp"
     volumes:
-      - /mnt/storage-primary/nextcloud-data:/var/www/html/data
+      - /mnt/storage-pool/nextcloud-data:/var/www/html/data
       - ./nc-data:/var/www/html
     networks:
       - default
@@ -48,7 +48,7 @@ services:
       - nextcloud-db
       - nextcloud-redis
     volumes:
-      - /mnt/storage-primary/nextcloud-data:/var/www/html/data
+      - /mnt/storage-pool/nextcloud-data:/var/www/html/data
       - ./nc-data:/var/www/html
     networks:
       - default
