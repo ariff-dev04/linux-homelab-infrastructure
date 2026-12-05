@@ -16,6 +16,12 @@ LOAD_1M=$(awk '{print $1}' /proc/loadavg)
 # 2. Memory & Disk Metrics
 read -r MEM_TOTAL MEM_USED MEM_PCT <<< $(free -m | awk '/^Mem:/ {printf "%d %d %.1f", $2, $3, ($3/$2)*100}')
 read -r DISK_USED DISK_TOTAL DISK_PCT <<< $(df -BG / | awk 'NR==2 {gsub("G","",$3); gsub("G","",$2); gsub("%","",$5); printf "%s %s %s", $3, $2, $5}')
+if mountpoint -q /mnt/storage-pool; then
+  read -r POOL_USED POOL_TOTAL POOL_PCT <<< $(df -BG /mnt/storage-pool | awk 'NR==2 {gsub("G","",$3); gsub("G","",$2); gsub("%","",$5); printf "%s %s %s", $3, $2, $5}')
+  POOL_MOUNTED=true
+else
+  POOL_USED=0; POOL_TOTAL=0; POOL_PCT=0; POOL_MOUNTED=false
+fi
 
 # 3. Docker Container Summary (JSON Array)
 CONTAINERS_JSON=$(docker stats --no-stream --format '{"name":"{{.Name}}","cpu":"{{.CPUPerc}}","mem":"{{.MemUsage}}","mem_pct":"{{.MemPerc}}"}' | paste -sd, -)
@@ -38,7 +44,11 @@ cat << JSON > "$TMP_FILE"
     "mem_pct": ${MEM_PCT},
     "disk_used_gb": ${DISK_USED},
     "disk_total_gb": ${DISK_TOTAL},
-    "disk_pct": ${DISK_PCT}
+    "disk_pct": ${DISK_PCT},
+    "pool_mounted": ${POOL_MOUNTED},
+    "pool_used_gb": ${POOL_USED},
+    "pool_total_gb": ${POOL_TOTAL},
+    "pool_pct": ${POOL_PCT}
   },
   "containers_running": ${RUNNING_COUNT},
   "containers": [${CONTAINERS_JSON}]
@@ -48,4 +58,5 @@ JSON
 mv "$TMP_FILE" "$OUT_FILE"
 
 # 5. Layer B Dead-Man's-Switch: Ping Healthchecks.io every 60s
-curl -fsS -m 10 --retry 3 -o /dev/null https://hc-ping.com/https://hc-ping.com/7ab06b38-33ab-4fb1-8064-5ae74f6c7af4 || true
+curl -fsS -m 10 --retry 3 -o /dev/null https://hc-ping.com/7ab06b38-33ab-4fb1-8064-5ae74f6c7af4 || true
+
