@@ -1,0 +1,15 @@
+services:
+  czkawka:
+    image: jlesage/czkawka:latest
+    container_name: czkawka
+    environment:
+      - USER_ID=33
+      - GROUP_ID=33
+      - TZ=Asia/Kuala_Lumpur
+      - DARK_MODE=1
+    ports:
+      - "127.0.0.1:5800:5800"
+    volumes:
+      - ./config:/config:rw
+      - "/mnt/storage-pool/nextcloud-data/Ariff Storage/files/Photos:/storage:rw"
+    restart: "no"

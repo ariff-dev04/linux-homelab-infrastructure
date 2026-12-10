@@ -30,6 +30,9 @@ services:
       - REDIS_HOST=nextcloud-redis
       - NEXTCLOUD_TRUSTED_DOMAINS=cloud.ariffzakaria.dev localhost 127.0.0.1
       - OVERWRITEPROTOCOL=https
+      - PHP_MEMORY_LIMIT=1024M
+      - PHP_UPLOAD_LIMIT=16G
+      - APACHE_BODY_LIMIT=0
     ports:
       - "127.0.0.1:8089:80/tcp"
     volumes:

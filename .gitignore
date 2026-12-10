@@ -26,3 +26,7 @@ nginx/html/public/telemetry.json
 *.sqlite3-*
 *.sql
 *.tar.gz
+
+# Runtime app storage & state (never commit)
+nextcloud/Storage/
+czkawka/config/
