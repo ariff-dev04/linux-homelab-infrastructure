@@ -1,0 +1,7 @@
+[Unit]
+Description=Export SMART Disk Health Metrics for Prometheus Node Exporter
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/smart-metrics.sh
