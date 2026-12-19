@@ -1,0 +1,7 @@
+[Unit]
+Description=Export Node 1 & Maiwo USB SMART Disk Health Metrics
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/smart-metrics.sh
