@@ -1,0 +1,65 @@
+---
+- name: 2-Node Homelab Baseline & Patching (Idempotent)
+  hosts: homelab_cluster
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Update apt cache and apply safe package upgrades
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        upgrade: safe
+      register: apt_result
+
+    - name: Ensure essential sysadmin baseline packages are installed
+      ansible.builtin.apt:
+        name:
+          - ethtool
+          - smartmontools
+          - curl
+          - htop
+        state: present
+
+    - name: Enforce fleet-wide e1000e-offload-fix.service parity (TSO/GSO/GRO + EEE off)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/e1000e-offload-fix.service
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Disable Intel e1000e TSO/GSO/GRO offloads and EEE on eno1
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/sbin/ethtool -K eno1 tso off gso off gro off
+          ExecStart=/usr/sbin/ethtool --set-eee eno1 eee off
+          RemainAfterExit=yes
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Reload systemd and restart e1000e-offload-fix
+
+    - name: Ensure e1000e-offload-fix.service is enabled
+      ansible.builtin.systemd:
+        name: e1000e-offload-fix.service
+        enabled: true
+
+    - name: Check if a reboot is required after kernel/security updates
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_file
+
+    - name: Report reboot status
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} reboot required: {{ reboot_file.stat.exists }}"
+
+  handlers:
+    - name: Reload systemd and restart e1000e-offload-fix
+      ansible.builtin.systemd:
+        name: e1000e-offload-fix.service
+        daemon_reload: true
+        state: restarted

@@ -1,0 +1,29 @@
+---
+- name: 2-Node Homelab Fleet Health Audit (Read-Only)
+  hosts: homelab_cluster
+  gather_facts: true
+
+  tasks:
+    - name: Check system uptime and load average
+      ansible.builtin.command: uptime -p
+      register: uptime_out
+      changed_when: false
+
+    - name: Check root filesystem usage
+      ansible.builtin.command: df -h /
+      register: disk_out
+      changed_when: false
+
+    - name: Verify Intel e1000e EEE is disabled on eno1
+      ansible.builtin.command: ethtool --show-eee eno1
+      register: eee_out
+      changed_when: false
+
+    - name: Print concise node health summary
+      ansible.builtin.debug:
+        msg:
+          - "Host: {{ inventory_hostname }} ({{ ansible_host }})"
+          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }} | Kernel: {{ ansible_kernel }}"
+          - "Uptime: {{ uptime_out.stdout }}"
+          - "Root Disk: {{ disk_out.stdout_lines[1] }}"
+          - "NIC EEE: {{ eee_out.stdout_lines | select('search', 'EEE status') | list | first | trim }}"
