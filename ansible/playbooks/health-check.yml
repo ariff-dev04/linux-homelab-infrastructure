@@ -1,8 +1,7 @@
 ---
 - name: 2-Node Homelab Fleet Health Audit (Read-Only)
-  hosts: homelab_cluster
+  hosts: all
   gather_facts: true
-
   tasks:
     - name: Check system uptime and load average
       ansible.builtin.command: uptime -p
@@ -10,20 +9,43 @@
       changed_when: false
 
     - name: Check root filesystem usage
-      ansible.builtin.command: df -h /
+      ansible.builtin.shell: df -h / | tail -n 1
       register: disk_out
       changed_when: false
 
+    - name: Check memory usage
+      ansible.builtin.shell: free -h | awk '/^Mem:/ {print $3 " / " $2 " used"}'
+      register: mem_out
+      changed_when: false
+
+    - name: Check failed systemd units
+      ansible.builtin.shell: systemctl --failed --no-legend | wc -l
+      register: failed_units
+      changed_when: false
+
+    - name: Check running Docker containers
+      ansible.builtin.shell: docker ps -q | wc -l
+      register: docker_count
+      changed_when: false
+
     - name: Verify Intel e1000e EEE is disabled on eno1
-      ansible.builtin.command: ethtool --show-eee eno1
+      ansible.builtin.shell: ethtool --show-eee eno1 | grep -i "EEE status" | xargs
       register: eee_out
       changed_when: false
+
+    - name: Verify Node 1 mergerfs /mnt/storage-pool mount
+      ansible.builtin.shell: mountpoint -q /mnt/storage-pool && df -h /mnt/storage-pool | tail -n 1 || echo "UNMOUNTED!"
+      register: pool_out
+      changed_when: false
+      when: inventory_hostname == 'homelab-svr'
 
     - name: Print concise node health summary
       ansible.builtin.debug:
         msg:
           - "Host: {{ inventory_hostname }} ({{ ansible_host }})"
-          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }} | Kernel: {{ ansible_kernel }}"
-          - "Uptime: {{ uptime_out.stdout }}"
-          - "Root Disk: {{ disk_out.stdout_lines[1] }}"
-          - "NIC EEE: {{ eee_out.stdout_lines | select('search', 'EEE status') | list | first | trim }}"
+          - "OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }} | Kernel: {{ ansible_facts['kernel'] }}"
+          - "Uptime: {{ uptime_out.stdout }} | RAM: {{ mem_out.stdout }}"
+          - "Root Disk: {{ disk_out.stdout }}"
+          - "Docker Running: {{ docker_count.stdout }} | Failed systemd units: {{ failed_units.stdout }}"
+          - "NIC EEE: {{ eee_out.stdout }}"
+          - "{{ 'Storage Pool: ' + pool_out.stdout if inventory_hostname == 'homelab-svr' else 'Storage Pool: N/A (Node 2)' }}"
